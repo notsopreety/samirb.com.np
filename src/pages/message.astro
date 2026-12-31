@@ -3,7 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import { web3FormsAccessToken, SITE_DOMAIN } from "../config/portfolioData";
 ---
 
-<Layout title="Message | ">
+<Layout title={`Message | ${SITE_DOMAIN}`}>
   <div class="message-container">
     <div class="breadcrumb" transition:name="posts-breadcrumb">
       <a href="/">Home</a>
@@ -28,8 +28,8 @@ import { web3FormsAccessToken, SITE_DOMAIN } from "../config/portfolioData";
 
         <form id="contact-form" class="contact-form">
           <input type="hidden" name="access_key" value={web3FormsAccessToken} />
-          <input type="hidden" name="from_name" value=" Contact Form" />
-          <input type="hidden" name="subject" value="New Contact Message from " />
+          <input type="hidden" name="from_name" value={`${SITE_DOMAIN} Contact Form`} />
+          <input type="hidden" name="subject" value={`New Contact Message from ${SITE_DOMAIN}`} />
           
           <!-- Honeypot Bot Spam Protection -->
           <input type="checkbox" name="botcheck" class="hidden" style="display: none;" />
@@ -219,7 +219,6 @@ import { web3FormsAccessToken, SITE_DOMAIN } from "../config/portfolioData";
     transition: opacity 0.2s;
     margin-top: 0.5rem;
     width: 100%;
-    outline: none;
   }
 
   .submit-contact-btn:hover {

@@ -91,6 +91,7 @@ also contains the canonical `site` URL.
 | `socialsData`    | Connect section (icon path, name, URL, brand color)          |
 | `skillsData`     | "Stuff I Use" groups and badges                              |
 | `journeyData`    | "My Journey" timeline                                        |
+| `projectsData`   | Projects page and home grid (covers in `src/assets/projects/`) |
 | `educationData`  | "Education Path" nodes and branches                          |
 | `footerSocials`  | Footer GitHub, X, LinkedIn, and email links                  |
 
@@ -154,6 +155,7 @@ images are generated from post data at build time using Satori and Sharp.
 | :--------------------- | :--------------------------------------- |
 | `/`                    | Home: hero, skills, connect, latest post |
 | `/about`               | Profile, education, and journey          |
+| `/projects`            | Project showcase                         |
 | `/posts`               | Blog index with pagination               |
 | `/posts/[slug]`        | Post page with comments                  |
 | `/archive`             | All posts by year                        |
@@ -168,7 +170,7 @@ images are generated from post data at build time using Satori and Sharp.
 ```text
 src/
 ├── assets/         # SVG artwork
-├── components/     # Hero, Skills, Connect, LanyardCard, ReportModal
+├── components/     # Hero, Skills, Projects, Connect, LanyardCard, ReportModal
 ├── config/         # Site, personal, skills, journey data
 ├── content/blog/   # Blog posts
 ├── layouts/        # Shared layout, theme, nav, footer

@@ -1,10 +1,8 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import { discordId, footerSocials, personalInfo, lightModeAccentColor, darkModeAccentColor, syncDiscordAccentInDark, syncDiscordAccentInLight, SITE_DOMAIN, SITE_URL } from '../config/portfolioData';
-import { injectSpeedInsights } from '@vercel/speed-insights';
+import SpeedInsights from '@vercel/speed-insights/astro';
 import '../styles/global.css';
-
-injectSpeedInsights();
 
 interface Props {
 	title?: string;
@@ -60,11 +58,11 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 		<meta property="og:site_name" content={SITE_DOMAIN} />
 
 		<!-- Twitter -->
-		<meta property="twitter:card" content="summary_large_image" />
-		<meta property="twitter:url" content={canonicalURL} />
-		<meta property="twitter:title" content={title} />
-		<meta property="twitter:description" content={description} />
-		<meta property="twitter:image" content={ogImageURL} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:url" content={canonicalURL} />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImageURL} />
 
 		<!-- Sitemap & RSS Autodiscovery -->
 		<link rel="sitemap" href="/sitemap-index.xml" />
@@ -82,6 +80,7 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 		</noscript>
 
 		<ClientRouter />
+		<SpeedInsights />
 		
 		<!-- Theme Initialization to prevent flash of unstyled content -->
 		<script is:inline define:vars={{ discordId, lightModeAccentColor, darkModeAccentColor, syncDiscordAccentInDark, syncDiscordAccentInLight }}>
@@ -89,7 +88,7 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 				if ('scrollRestoration' in history) {
 					history.scrollRestoration = 'manual';
 				}
-				window.scrollTo(0, 0);
+				if (!location.hash) window.scrollTo(0, 0);
 
 				const stored = localStorage.getItem("theme");
 				const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -169,6 +168,7 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 				<nav id="site-nav" class="site-nav">
 					<a href="/" class:list={["nav-link", { active: currentPath === "/" }]}>Home</a>
 					<a href="/about" class:list={["nav-link", { active: currentPath.startsWith("/about") }]}>About</a>
+					<a href="/projects" class:list={["nav-link", { active: currentPath.startsWith("/projects") }]}>Projects</a>
 					<a href="/posts" class:list={["nav-link", { active: currentPath.startsWith("/posts") }]}>Posts</a>
 					<a href="/tags" class:list={["nav-link", { active: currentPath.startsWith("/tags") }]}>Tags</a>
 					<a href="/message" class:list={["nav-link", { active: currentPath.startsWith("/message") }]}>Message</a>
@@ -384,12 +384,13 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 				});
 			}
 
-			// Force redirect scroll position to top on refresh/load
+			// Start at the top on refresh/load, unless the URL links to a heading
 			if ('scrollRestoration' in history) {
 				history.scrollRestoration = 'manual';
 			}
-			window.scrollTo(0, 0);
-			window.addEventListener('load', () => window.scrollTo(0, 0));
+			const scrollToTop = () => { if (!location.hash) window.scrollTo(0, 0); };
+			scrollToTop();
+			window.addEventListener('load', scrollToTop);
 
 			// Initialize
 			applyTheme();
@@ -401,7 +402,6 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 				applyTheme();
 				setupTheme();
 				setupMenuToggle();
-				window.scrollTo(0, 0);
 			});
 		</script>
 		<script src="/oneko.js" is:inline></script>

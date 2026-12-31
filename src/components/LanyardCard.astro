@@ -843,7 +843,8 @@ const decorUrl = user.avatar_decoration_data
   const container = document.getElementById("lanyard-sidebar-container");
   const USER_ID = container ? (container.getAttribute("data-user-id") || "931511745284038696") : "931511745284038696";
   let currentAvatarHash = "";
-  let currentDecorAsset = "";
+  let currentDecorAsset: string | null = null; // null until the live profile loads
+  let renderedCard: HTMLElement | null = null;
 
   let httpPollInterval: any = null;
   let profilePollInterval: any = null;
@@ -881,8 +882,18 @@ const decorUrl = user.avatar_decoration_data
 
   function fetchProfileDetails() {
     fetch(`https://dcdn.dstn.to/profile/${USER_ID}?t=${Date.now()}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
+        const nameEl = document.getElementById("display-name");
+        const usernameEl = document.getElementById("profile-username");
+        if (data.user?.username) {
+          if (nameEl) nameEl.textContent = data.user.global_name || data.user.username;
+          if (usernameEl) usernameEl.textContent = `@${data.user.username}`;
+        }
+
         // Update Clan Tag
         const clan = data.user?.clan || data.user?.primary_guild || null;
         const clanJson = JSON.stringify(clan ? { tag: clan.tag, badge: clan.badge, identity_guild_id: clan.identity_guild_id, identity_enabled: clan.identity_enabled } : null);
@@ -946,7 +957,7 @@ const decorUrl = user.avatar_decoration_data
         const decorImg = document.getElementById("avatar-decoration") as HTMLImageElement;
         if (decorImg && data.user) {
           const newDecor = data.user.avatar_decoration_data?.asset || "";
-          if (newDecor !== currentDecorAsset) {
+          if (newDecor !== currentDecorAsset && document.readyState === "complete") {
             currentDecorAsset = newDecor;
             if (newDecor) {
               decorImg.src = `https://cdn.discordapp.com/avatar-decoration-presets/${newDecor}.png?size=160&_t=${Date.now()}`;
@@ -1003,6 +1014,7 @@ const decorUrl = user.avatar_decoration_data
 
   let spotifyTimer: any = null;
   let spotifyData: any = null;
+  let listeningNow = false;
 
   let activityTimer: any = null;
   let activityStartTime = 0;
@@ -1039,6 +1051,7 @@ const decorUrl = user.avatar_decoration_data
       const res = await fetch("https://api.samirbadaila.com.np/api/spotify/recent", { cache: "no-store" });
       if (!res.ok) throw new Error("bad");
       const json = await res.json();
+      if (listeningNow) return; // Spotify started while this request was in flight
       const stream = json.data?.streams?.[0];
       if (!stream) {
         if (card) card.style.display = "none";
@@ -1074,10 +1087,22 @@ const decorUrl = user.avatar_decoration_data
           meta.textContent = "Last played";
         }
       }
-      spotifyData = null;
     } catch {
       if (card) card.style.display = "none";
+    } finally {
+      placeMascot();
     }
+  }
+
+  // Sit the mascot on the first visible activity card
+  function placeMascot() {
+    const mascot = document.getElementById("lanyard-mascot");
+    if (!mascot) return;
+    const card = ["playing-card", "spotify-card", "lastplayed-card"]
+      .map((id) => document.getElementById(id))
+      .find((el) => el && el.style.display !== "none");
+    if (card && mascot.parentElement !== card) card.appendChild(mascot);
+    mascot.style.display = card ? "block" : "none";
   }
 
   function tickSpotify() {
@@ -1172,6 +1197,7 @@ const decorUrl = user.avatar_decoration_data
 
     ws.onclose = () => {
       clearInterval(heartbeatInterval);
+      if ((window as any).__lanyardWS !== ws) return; // replaced by a newer socket
       clearInterval(spotifyTimer);
       clearInterval(activityTimer);
       clearInterval(profilePollInterval);
@@ -1226,16 +1252,16 @@ const decorUrl = user.avatar_decoration_data
     if (customPresence && (customPresence.state || customPresence.emoji)) {
       if (speechBubble) speechBubble.style.display = "flex";
       if (speechBubbleText) {
-        let emojiStr = "";
-        if (customPresence.emoji) {
-          if (customPresence.emoji.id) {
-            const ext = customPresence.emoji.animated ? "gif" : "png";
-            emojiStr = `<img src="https://cdn.discordapp.com/emojis/${customPresence.emoji.id}.${ext}?size=24" style="height: 1.25em; vertical-align: bottom; margin-right: 0.25rem;" alt="" referrerpolicy="no-referrer" />`;
-          } else {
-            emojiStr = `${customPresence.emoji.name} `;
-          }
+        const emoji = customPresence.emoji;
+        speechBubbleText.textContent = `${emoji && !emoji.id ? `${emoji.name} ` : ""}${customPresence.state || ""}`;
+        if (emoji?.id) {
+          const img = document.createElement("img");
+          img.referrerPolicy = "no-referrer";
+          img.alt = "";
+          img.style.cssText = "height: 1.25em; vertical-align: bottom; margin-right: 0.25rem;";
+          img.src = `https://cdn.discordapp.com/emojis/${emoji.id}.${emoji.animated ? "gif" : "png"}?size=24`;
+          speechBubbleText.prepend(img);
         }
-        speechBubbleText.innerHTML = `${emojiStr}${customPresence.state || ""}`;
       }
     } else {
       if (speechBubble) speechBubble.style.display = "none";
@@ -1252,9 +1278,7 @@ const decorUrl = user.avatar_decoration_data
     const game = data.activities.find((a: any) => a.type !== 4 && a.name !== "Spotify");
 
     clearInterval(activityTimer);
-    let isPlaying = false;
     if (game) {
-      isPlaying = true;
       if (playingCard) playingCard.style.display = "flex";
       if (playingName) playingName.textContent = game.name;
       if (playingDetails) playingDetails.textContent = game.details || "";
@@ -1302,9 +1326,8 @@ const decorUrl = user.avatar_decoration_data
     const lastPlayedMeta = document.getElementById("lastplayed-meta");
 
     clearInterval(spotifyTimer);
-    let isSpotify = false;
-    if (data.listening_to_spotify && data.spotify) {
-      isSpotify = true;
+    listeningNow = Boolean(data.listening_to_spotify && data.spotify);
+    if (listeningNow) {
       spotifyData = data.spotify;
       if (spotifyCard) {
         spotifyCard.style.display = "flex";
@@ -1345,31 +1368,7 @@ const decorUrl = user.avatar_decoration_data
       fetchLastPlayedSeparate(lastPlayedCard, lastPlayedTrackLink, lastPlayedArtists, lastPlayedArt, lastPlayedMeta);
     }
 
-    // Mascot logic: Show on the first visible card
-    const lanyardMascot = document.getElementById("lanyard-mascot");
-    if (lanyardMascot) {
-      if (isPlaying && playingCard && playingCard.style.display !== "none") {
-        if (lanyardMascot.parentElement !== playingCard) {
-          playingCard.appendChild(lanyardMascot);
-        }
-        lanyardMascot.style.display = "block";
-      } else if (isSpotify && spotifyCard && spotifyCard.style.display !== "none") {
-        if (lanyardMascot.parentElement !== spotifyCard) {
-          spotifyCard.appendChild(lanyardMascot);
-        }
-        lanyardMascot.style.display = "block";
-      } else if (lastPlayedCard && lastPlayedCard.style.display !== "none") {
-        if (lanyardMascot.parentElement !== lastPlayedCard) {
-          lastPlayedCard.appendChild(lanyardMascot);
-        }
-        lanyardMascot.style.display = "block";
-      } else {
-        lanyardMascot.style.display = "none";
-        if (lanyardMascot.parentElement !== container) {
-          container.appendChild(lanyardMascot);
-        }
-      }
-    }
+    placeMascot();
 
     // Re-fetch profile details whenever any visible content changes
     const fpGame = data.activities?.find((a: any) => a.type !== 4 && a.name !== "Spotify");
@@ -1409,10 +1408,10 @@ const decorUrl = user.avatar_decoration_data
   // Defer-load avatar decoration after page load to prevent LCP delay
   function initAvatarDecoration() {
     const decorImg = document.getElementById("avatar-decoration") as HTMLImageElement;
-    if (decorImg) {
+    if (decorImg && currentDecorAsset === null) {
       const dataSrc = decorImg.getAttribute("data-src");
       if (dataSrc) {
-        decorImg.src = dataSrc + (dataSrc.includes('?') ? '&' : '?') + `_t=${Date.now()}`;
+        decorImg.src = dataSrc;
         decorImg.style.display = "block";
       }
     }
@@ -1423,7 +1422,14 @@ const decorUrl = user.avatar_decoration_data
     if (cardContainer) {
       cardContainer.style.display = "flex";
     }
-    initAvatarDecoration();
+    if (cardContainer !== renderedCard) {
+      // Fresh build-time markup: forget what was applied to the previous card
+      renderedCard = cardContainer;
+      currentAvatarHash = lastBadgesJson = lastClanJson = lastBannerColor = "";
+      currentDecorAsset = null;
+    }
+    // On first load the "load" handler below does this, so the ~1 MB image can't delay it
+    if (document.readyState === "complete") initAvatarDecoration();
     fetchProfileDetails();
     
     fetch(`https://api.lanyard.rest/v1/users/${USER_ID}`, { cache: "no-store" })
@@ -1442,9 +1448,7 @@ const decorUrl = user.avatar_decoration_data
     }
   }
 
-  if (document.readyState === "complete") {
-    setTimeout(initAvatarDecoration, 200);
-  } else {
+  if (document.readyState !== "complete") {
     window.addEventListener("load", () => setTimeout(initAvatarDecoration, 200));
   }
 

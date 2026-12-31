@@ -336,7 +336,7 @@ h1, h2, h3, h4 {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .menu-btn {
     display: flex;
   }

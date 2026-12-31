@@ -3,10 +3,11 @@ import Layout from '../layouts/Layout.astro';
 import LanyardCard from '../components/LanyardCard.astro';
 import { journeyData, educationData, personalInfo } from '../config/portfolioData';
 
-const birthday = new Date(personalInfo.birthdate);
-const ageDifMs = Date.now() - birthday.getTime();
-const ageDate = new Date(ageDifMs);
-const age = Math.abs(ageDate.getUTCFullYear() - 1970);
+// "T00:00:00" parses as local time; a bare date is UTC and shifts a day in the Americas
+const birthday = new Date(`${personalInfo.birthdate}T00:00:00`);
+const now = new Date();
+const hadBirthday = now >= new Date(now.getFullYear(), birthday.getMonth(), birthday.getDate());
+const age = now.getFullYear() - birthday.getFullYear() - (hadBirthday ? 0 : 1);
 
 function getOrdinalSuffix(day: number) {
   if (day > 3 && day < 21) return 'th';
@@ -24,7 +25,7 @@ const yearBirth = birthday.getFullYear();
 const formattedBirthdate = `${birthDay}${getOrdinalSuffix(birthDay)} ${monthName} ${yearBirth}`;
 
 function getBirthdayStatus(birthdateStr: string): { show: boolean; text: string } {
-  const bday = new Date(birthdateStr);
+  const bday = new Date(`${birthdateStr}T00:00:00`);
   const today = new Date();
   
   const currentYearBday = new Date(today.getFullYear(), bday.getMonth(), bday.getDate());
@@ -111,7 +112,7 @@ const rightNodes = educationData
               </h3>
               <ul class="info-list">
                 <li><span class="info-label">Name:</span> <span class="highlight" transition:name="user-profile-name">{personalInfo.name}</span></li>
-                <li><span class="info-label">Born:</span> <span>{formattedBirthdate} ({age} Y/O)</span></li>
+                <li><span class="info-label">Born:</span> <span>{formattedBirthdate} (<span id="age">{age}</span> Y/O)</span></li>
                 <li><span class="info-label">Location:</span> <span>{personalInfo.location}</span></li>
                 <li><span class="info-label">Email:</span> <a href={`mailto:${personalInfo.email}`} class="info-link">{personalInfo.email}</a></li>
                 {personalInfo.customFields && personalInfo.customFields.map(field => (
@@ -909,11 +910,16 @@ const rightNodes = educationData
     const birthdateStr = bar.getAttribute('data-birthdate');
     if (!birthdateStr) return;
 
-    const bday = new Date(birthdateStr);
+    const bday = new Date(`${birthdateStr}T00:00:00`);
     const today = new Date();
     const currentYearBday = new Date(today.getFullYear(), bday.getMonth(), bday.getDate());
     today.setHours(0, 0, 0, 0);
     currentYearBday.setHours(0, 0, 0, 0);
+
+    const ageSpan = document.getElementById('age');
+    if (ageSpan) {
+      ageSpan.textContent = String(today.getFullYear() - bday.getFullYear() - (today < currentYearBday ? 1 : 0));
+    }
 
     const oneDayMs = 1000 * 60 * 60 * 24;
 

@@ -116,7 +116,7 @@ export const GET: APIRoute = async ({ props }) => {
                             fontWeight: "bold",
                             fontSize: "26px",
                           },
-                          children: "sawmer.dev",
+                          children: SITE_DOMAIN,
                         },
                       },
                       {

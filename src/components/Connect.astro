@@ -9,7 +9,7 @@ import { socialsData } from '../config/portfolioData';
     
     <div class="connect-grid">
       {socialsData.map(social => (
-        <a href={social.url} target="_blank" rel="noopener noreferrer" class="connect-badge-item" style={`--hover-color: ${social.color}`}>
+        <a href={social.url} target={social.url.startsWith("mailto:") ? undefined : "_blank"} rel="noopener noreferrer" class="connect-badge-item" style={`--hover-color: ${social.color}`}>
           <svg viewBox="0 0 24 24" style={`color: ${social.color};`}>
             <path d={social.icon}></path>
           </svg>

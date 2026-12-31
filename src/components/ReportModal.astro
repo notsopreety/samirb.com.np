@@ -10,9 +10,9 @@ const { postId } = Astro.props;
 
 <!-- Report Post Modal Overlay -->
 <div id="report-modal-overlay" class="report-modal-overlay" aria-hidden="true" style="display: none;">
-  <div class="report-modal">
+  <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
     <div class="report-modal-header">
-      <h2>Report this content</h2>
+      <h2 id="report-modal-title">Report this content</h2>
       <button id="close-report-btn" class="close-report-btn" aria-label="Close modal">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
@@ -28,7 +28,7 @@ const { postId } = Astro.props;
       <!-- Hidden Web3Forms fields -->
       <input type="hidden" name="access_key" value={web3FormsAccessToken} />
       <input type="hidden" name="from_name" value="Post Report System" />
-      <input type="hidden" name="subject" id="report-subject" value="Content Report: spam" />
+      <input type="hidden" name="subject" value="Content Report: spam" />
       
       <!-- Honeypot Bot Spam Protection -->
       <input type="checkbox" name="botcheck" class="hidden" style="display: none;" />
@@ -91,7 +91,6 @@ const { postId } = Astro.props;
     const overlay = document.getElementById("report-modal-overlay");
     const form = document.getElementById("report-form") as HTMLFormElement | null;
     const successAlert = document.getElementById("report-success-alert");
-    const subjectInput = document.getElementById("report-subject") as HTMLInputElement | null;
 
     if (!openBtn || !overlay || !closeBtn || !form) return;
 
@@ -102,12 +101,14 @@ const { postId } = Astro.props;
       if (successAlert) successAlert.style.display = "none";
       form.style.display = "flex";
       form.reset();
+      closeBtn.focus();
     };
 
     const closeModal = () => {
       overlay.style.display = "none";
       overlay.setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
+      openBtn.focus();
     };
 
     closeBtn.onclick = closeModal;
@@ -115,16 +116,9 @@ const { postId } = Astro.props;
       if (e.target === overlay) closeModal();
     };
 
-    // Update subject input when radio reason changes
-    const radios = form.querySelectorAll('input[name="reason"]');
-    radios.forEach((radio) => {
-      radio.onchange = (e) => {
-        const val = (e.target as HTMLInputElement).value;
-        if (subjectInput) {
-          subjectInput.value = `Content Report: ${val}`;
-        }
-      };
-    });
+    overlay.onkeydown = (e) => {
+      if (e.key === "Escape") closeModal();
+    };
 
     // Submit via AJAX
     form.onsubmit = async (e) => {
@@ -153,6 +147,7 @@ const { postId } = Astro.props;
       formData.forEach((value, key) => {
         data[key] = value;
       });
+      data.subject = `Content Report: ${data.reason}`;
 
       try {
         const response = await fetch("https://api.web3forms.com/submit", {
