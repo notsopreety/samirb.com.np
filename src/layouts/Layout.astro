@@ -9,17 +9,40 @@ interface Props {
 	description?: string;
 	ogImage?: string;
 	keywords?: string[];
+	publishedTime?: Date; // marks the page as an article
+	noindex?: boolean;
 }
 
 const { 
 	title = "Samir Badaila | Backend Developer",
 	description = "Personal website and blog of Samir Badaila, a backend developer based in Nepal. I build modular APIs, reverse-engineer web protocols, and automate processes.",
-	ogImage = "/android-chrome-512x512.png",
-	keywords = ["Samir Badaila", "backend developer", "MERN", "Node.js", "API", "Nepal", "portfolio", "blog"]
+	ogImage = "/og.png",
+	keywords = ["Samir Badaila", "backend developer", "MERN", "Node.js", "API", "Nepal", "portfolio", "blog"],
+	publishedTime,
+	noindex = false
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
 const currentPath = pathname.endsWith("/") && pathname !== "/" ? pathname.slice(0, -1) : pathname;
+
+const navLinks = [
+	{ href: "/", label: "Home" },
+	{ href: "/about", label: "About" },
+	{ href: "/projects", label: "Projects" },
+	{ href: "/posts", label: "Posts" },
+	{ href: "/tags", label: "Tags" },
+	{ href: "/message", label: "Message" }
+];
+
+const personSchema = {
+	"@context": "https://schema.org",
+	"@type": "Person",
+	name: personalInfo.name,
+	url: SITE_URL,
+	jobTitle: "Backend Developer",
+	address: personalInfo.location,
+	sameAs: footerSocials.filter(s => s.platform !== "email").map(s => s.url)
+};
 
 const canonicalURL = new URL(pathname, Astro.site || SITE_URL).href;
 const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
@@ -46,11 +69,12 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 		<meta name="description" content={description} />
 		<meta name="keywords" content={keywords.join(", ")} />
 		<meta name="author" content="Samir Badaila" />
-		<meta name="robots" content="index, follow" />
+		<meta name="robots" content={noindex ? "noindex" : "index, follow"} />
 		<meta name="theme-color" content="#111218" id="theme-color-meta" />
 
 		<!-- Open Graph / Facebook -->
-		<meta property="og:type" content="website" />
+		<meta property="og:type" content={publishedTime ? "article" : "website"} />
+		{publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
 		<meta property="og:url" content={canonicalURL} />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
@@ -73,11 +97,13 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link rel="preload" href="/fonts/MinecraftTen-VGORe.woff" as="font" type="font/woff" crossorigin />
 		<!-- Google Fonts Asynchronous Loading -->
-		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" />
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" media="print" onload="this.media='all'" />
+		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" media="print" onload="this.media='all'" />
 		<noscript>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" />
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" />
 		</noscript>
+
+		{currentPath === "/" && <script is:inline type="application/ld+json" set:html={JSON.stringify(personSchema)} />}
 
 		<ClientRouter />
 		<SpeedInsights />
@@ -103,7 +129,7 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 					if (sync) {
 						const discordAccent = localStorage.getItem("discord-accent");
 						if (discordAccent) {
-							document.documentElement.style.setProperty("--accent-color", discordAccent);
+							document.documentElement.style.setProperty("--accent-raw", discordAccent);
 						}
 						
 						const fetchProfile = () => {
@@ -113,14 +139,14 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 									const color = data?.user?.banner_color;
 									if (color) {
 										localStorage.setItem("discord-accent", color);
-										document.documentElement.style.setProperty("--accent-color", color);
+										document.documentElement.style.setProperty("--accent-raw", color);
 									} else if (!discordAccent) {
-										document.documentElement.style.setProperty("--accent-color", fallback);
+										document.documentElement.style.setProperty("--accent-raw", fallback);
 									}
 								})
 								.catch(() => {
 									if (!discordAccent) {
-										document.documentElement.style.setProperty("--accent-color", fallback);
+										document.documentElement.style.setProperty("--accent-raw", fallback);
 									}
 								});
 						};
@@ -131,7 +157,7 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 							window.addEventListener("load", () => setTimeout(fetchProfile, 100));
 						}
 					} else {
-						document.documentElement.style.setProperty("--accent-color", fallback);
+						document.documentElement.style.setProperty("--accent-raw", fallback);
 					}
 				}
 
@@ -166,13 +192,11 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 				</button>
 
 				<nav id="site-nav" class="site-nav">
-					<a href="/" class:list={["nav-link", { active: currentPath === "/" }]}>Home</a>
-					<a href="/about" class:list={["nav-link", { active: currentPath.startsWith("/about") }]}>About</a>
-					<a href="/projects" class:list={["nav-link", { active: currentPath.startsWith("/projects") }]}>Projects</a>
-					<a href="/posts" class:list={["nav-link", { active: currentPath.startsWith("/posts") }]}>Posts</a>
-					<a href="/tags" class:list={["nav-link", { active: currentPath.startsWith("/tags") }]}>Tags</a>
-					<a href="/message" class:list={["nav-link", { active: currentPath.startsWith("/message") }]}>Message</a>
-					
+					{navLinks.map(({ href, label }) => {
+						const active = href === "/" ? currentPath === "/" : currentPath.startsWith(href);
+						return <a href={href} class:list={["nav-link", { active }]} aria-current={active ? "page" : undefined}>{label}</a>;
+					})}
+
 					<!-- Archive Box Icon Link -->
 					<a href="/archive" class:list={["nav-link", "archive-icon-link", { active: currentPath.startsWith("/archive") }]} title="Archive" aria-label="Archive">
 						<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-archive-icon">
@@ -322,7 +346,7 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 					const discordId = document.body.getAttribute("data-discord-id") || "931511745284038696";
 					const discordAccent = localStorage.getItem("discord-accent");
 					if (discordAccent) {
-						document.documentElement.style.setProperty("--accent-color", discordAccent);
+						document.documentElement.style.setProperty("--accent-raw", discordAccent);
 					}
 					fetch(`https://dcdn.dstn.to/profile/${discordId}`)
 						.then(res => res.json())
@@ -330,18 +354,18 @@ const ogImageURL = new URL(ogImage, Astro.site || SITE_URL).href;
 							const color = data?.user?.banner_color;
 							if (color) {
 								localStorage.setItem("discord-accent", color);
-								document.documentElement.style.setProperty("--accent-color", color);
+								document.documentElement.style.setProperty("--accent-raw", color);
 							} else if (!discordAccent) {
-								document.documentElement.style.setProperty("--accent-color", fallback);
+								document.documentElement.style.setProperty("--accent-raw", fallback);
 							}
 						})
 						.catch(() => {
 							if (!discordAccent) {
-								document.documentElement.style.setProperty("--accent-color", fallback);
+								document.documentElement.style.setProperty("--accent-raw", fallback);
 							}
 						});
 				} else {
-					document.documentElement.style.setProperty("--accent-color", fallback);
+					document.documentElement.style.setProperty("--accent-raw", fallback);
 				}
 			}
 

@@ -90,3 +90,5 @@ Building minimal dev portfolio. Keep changes small per ponytail rules. Coordinat
 - [2026-11-24] UI: add fixed left/right bottom vertical ribbons (email + social icons) in Layout.astro
 - [2026-12-31] Fix: site audit (Lanyard reconnect loop, scroll/hash restore, titles, oneko path, theme-invisible icons, birthday timezone, report modal, Speed Insights)
 - [2026-12-31] Feat: projects page, home grid and nav link (data in portfolioData.ts, covers in src/assets/projects)
+- [2026-12-31] UI: polish pass (readable accent clamp, sticky header, hero CTAs, projects first, Spotify page style, share card, JSON-LD)
+- [2026-12-31] Fix: bundle post image fonts so a failed download cannot break the build

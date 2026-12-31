@@ -18,7 +18,11 @@ import { heroData } from '../config/portfolioData';
     </p>
     <div class="hero-tagline">
       <Fragment set:html={heroData.tagline} />
-      <div style="display:flex; flex-wrap:wrap; gap:1rem; margin-top:0.75rem;">
+      <div class="hero-actions">
+        <a href="/projects" class="btn primary">View my work &rarr;</a>
+        <a href="/message" class="btn">Get in touch</a>
+      </div>
+      <div class="hero-links">
         <a href="/about" class="know-more-link">Know more about me &rarr;</a>
         <a href="/spotify" class="know-more-link">Spotify stats &rarr;</a>
       </div>
@@ -95,6 +99,19 @@ import { heroData } from '../config/portfolioData';
     font-size: 0.95rem;
     color: var(--text-secondary);
     line-height: 1.6;
+  }
+
+  .hero-actions,
+  .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+
+  .hero-links {
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.5rem;
   }
 
   .know-more-link {

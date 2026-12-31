@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import satori from "satori";
@@ -29,14 +30,10 @@ export const GET: APIRoute = async ({ props }) => {
     console.error("Failed to fetch Discord accent color for OG image", e);
   }
 
-  // Fetch font for satori
-  const fontBuffer = await fetch(
-    "https://cdn.jsdelivr.net/fontsource/fonts/ibm-plex-mono@latest/latin-400-normal.ttf"
-  ).then((res) => res.arrayBuffer());
-
-  const boldFontBuffer = await fetch(
-    "https://cdn.jsdelivr.net/fontsource/fonts/ibm-plex-mono@latest/latin-700-normal.ttf"
-  ).then((res) => res.arrayBuffer());
+  // Bundled so a network failure can't break the build
+  const [fontBuffer, boldFontBuffer] = await Promise.all(
+    [400, 700].map((weight) => readFile(`src/assets/fonts/ibm-plex-mono-${weight}.ttf`))
+  );
 
   const svg = await satori(
     {

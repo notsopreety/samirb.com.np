@@ -9,7 +9,8 @@
     window.matchMedia(`(prefers-reduced-motion: reduce)`) === true ||
     window.matchMedia(`(prefers-reduced-motion: reduce)`).matches === true;
 
-  if (isReducedMotion) return;
+  // No pointer to chase on touch screens; the cat would just sit on the logo
+  if (isReducedMotion || window.matchMedia("(pointer: coarse)").matches) return;
 
   const nekoEl = document.createElement("div");
   let persistPosition = true;

@@ -48,7 +48,7 @@ export default defineConfig({
     }),
     shikiConfig: {
       // Dual-theme: switches with data-theme
-      themes: { light: 'github-light', dark: 'night-owl' },
+      themes: { light: 'github-light-high-contrast', dark: 'night-owl' },
       defaultColor: false,
       wrap: true,
     },

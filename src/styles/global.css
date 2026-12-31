@@ -12,7 +12,8 @@
   --text-secondary: #c7c5d0; /* Material 3 Dark On-Surface Variant */
   --text-muted: #8f8f9e;
   
-  --accent-color: #006cac; /* Light accent shown until Discord sync */
+  --accent-raw: #006cac; /* Set by JS (Discord sync); light accent shown until then */
+  --accent-color: var(--accent-raw);
   --accent-container: #1b351e; /* Material 3 Primary Container */
   --on-accent-container: #c8e6c9;
   
@@ -44,17 +45,17 @@
 [data-theme="light"] {
   --bg-color: #fdfdfd;
   --text-primary: #282728;
-  --text-secondary: #6b7280;
-  --text-muted: #6b6b6b;
+  --text-secondary: #555b67;
+  --text-muted: #666666;
   
-  --accent-color: #006cac; /* AstroPaper light accent blue */
+  --accent-raw: #006cac; /* AstroPaper light accent blue */
   --accent-container: #e6e6e6;
   --on-accent-container: #ffffff;
   
   --card-bg: #f9f9f9;
   --card-border: #ece9e9;
   
-  --discord-online: #388e3c;
+  --discord-online: #2e7d32;
   --discord-idle: #fbc02d;
   --discord-dnd: #d32f2f;
   --discord-offline: #78909c;
@@ -66,6 +67,21 @@
 
   --header-bg: rgba(253, 253, 253, 0.85);
   --footer-bg: #fdfdfd;
+}
+
+/* Keep any synced accent readable: same hue, lightness clamped per theme */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --accent-color: oklch(from var(--accent-raw) max(l, 0.7) c h);
+  }
+
+  [data-theme="light"] {
+    --accent-color: oklch(from var(--accent-raw) min(l, 0.5) c h);
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent-color) 35%, transparent);
 }
 
 * {
@@ -81,6 +97,7 @@ body, header, footer, a, span, p, h1, h2, h3, h4, h5, h6, input, textarea, selec
 
 html {
   overflow-y: scroll;
+  scroll-padding-top: 5.5rem; /* clears the sticky header */
 }
 
 .sr-only {
@@ -179,11 +196,42 @@ h1, h2, h3, h4 {
   background: rgba(255, 255, 255, 0.15);
 }
 
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--accent-color);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--accent-color);
+}
+
+.btn:hover {
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  text-decoration: none;
+}
+
+.btn.primary {
+  background: var(--accent-color);
+  color: var(--bg-color);
+}
+
+.btn.primary:hover {
+  background: color-mix(in srgb, var(--accent-color) 85%, var(--text-primary));
+  color: var(--bg-color);
+}
+
 /* Header styling */
 .site-header {
-  background: transparent;
+  background: var(--header-bg);
+  backdrop-filter: blur(12px);
   width: 100%;
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 50;
 }
 
 .header-container {

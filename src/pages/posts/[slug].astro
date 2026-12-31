@@ -52,6 +52,7 @@ const readingTime = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
   title={`${post.data.title} | ${SITE_URL.replace('https://','')}`}
   description={post.data.description}
   ogImage={`/posts/${post.id}/index.png`}
+  publishedTime={post.data.pubDatetime}
 >
   <!-- Reading progress bar -->
   <div class="progress-container" aria-hidden="true">
@@ -391,7 +392,15 @@ const readingTime = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
     });
   }
 
+  // ── Name task-list checkboxes for screen readers ──────────────
+  function labelCheckboxes() {
+    document.querySelectorAll(".markdown-body .task-list-item input").forEach((box) => {
+      box.setAttribute("aria-label", box.parentElement?.textContent?.trim() ?? "");
+    });
+  }
+
   function init() {
+    labelCheckboxes();
     updateProgressBar();
     setupBackToTop();
     setupHeadingAnchors();
@@ -440,12 +449,10 @@ const readingTime = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
     cursor: pointer;
     padding: 0.5rem 0;
     margin-bottom: 1.5rem;
-    opacity: 0.8;
-    transition: opacity 0.2s ease, color 0.2s ease;
+    transition: color 0.2s ease;
   }
 
   .back-btn:hover {
-    opacity: 1;
     color: var(--accent-color);
   }
 

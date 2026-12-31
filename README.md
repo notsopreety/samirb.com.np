@@ -111,6 +111,8 @@ syncDiscordAccentInDark = true; // dark accent follows Discord banner color
 syncDiscordAccentInLight = false;
 ```
 
+The accent's lightness is clamped per theme in `global.css` so any synced color stays readable.
+
 Base colors and all other theme tokens are CSS variables in
 [`src/styles/global.css`](src/styles/global.css). Dark mode is the `:root` default;
 light mode is under `[data-theme="light"]`. An inline head script applies the chosen

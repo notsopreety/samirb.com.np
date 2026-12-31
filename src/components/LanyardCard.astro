@@ -550,7 +550,7 @@ const decorUrl = user.avatar_decoration_data
     gap: 0.3rem;
     margin-top: 0.15rem;
     font-size: 0.68rem;
-    color: #34a853;
+    color: var(--discord-online);
     font-weight: 500;
     font-family: var(--font-mono);
   }
@@ -997,12 +997,12 @@ const decorUrl = user.avatar_decoration_data
             if (color) {
               localStorage.setItem("discord-accent", color);
               if (sync) {
-                document.documentElement.style.setProperty("--accent-color", color);
+                document.documentElement.style.setProperty("--accent-raw", color);
               }
             } else {
               // Cache only real Discord colors so a missing banner never overrides the theme
               localStorage.removeItem("discord-accent");
-              document.documentElement.style.setProperty("--accent-color", fallback);
+              document.documentElement.style.setProperty("--accent-raw", fallback);
             }
           }
         }
